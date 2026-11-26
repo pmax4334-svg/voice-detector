@@ -1,0 +1,58 @@
+{
+  "feature_config": {
+    "sample_rate": 16000,
+    "segment_seconds": 2.0,
+    "n_fft": 512,
+    "win_length": 400,
+    "hop_length": 160,
+    "pre_emphasis": 0.97,
+    "trim_db": 40.0,
+    "feature_type": "lfcc",
+    "n_filters": 70,
+    "n_ceps": 20,
+    "n_mels": 80,
+    "use_deltas": true
+  },
+  "train_config": {
+    "model_type": "lcnn",
+    "epochs": 8,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 5,
+    "val_fraction": 0.15,
+    "test_fraction": 0.15,
+    "seed": 42,
+    "augment": true,
+    "min_samples_per_epoch": 1000,
+    "max_files_per_class": 1000,
+    "gmm_components": 64,
+    "num_workers": 0,
+    "extra": {}
+  },
+  "results": {
+    "lcnn": {
+      "n": 1088,
+      "eer": 0.44393382352941174,
+      "threshold": 1.1886460781097412,
+      "accuracy": 0.5441176470588235,
+      "precision": 0.5827586206896552,
+      "recall": 0.31066176470588236,
+      "f1": 0.4052757793764988,
+      "auc": 0.5725427119377163,
+      "confusion_matrix": [
+        [
+          423,
+          121
+        ],
+        [
+          375,
+          169
+        ]
+      ]
+    }
+  },
+  "models": {
+    "lcnn": "C:\\Users\\pmax4\\OneDrive\\Робочий стіл\\курс\\voice_detector\\models\\lcnn_lfcc_20261104_035530.pt"
+  }
+}

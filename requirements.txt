@@ -1,0 +1,9 @@
+# Залежності програми виявлення синтезованого голосу (Python 3.12)
+# PyTorch для CPU встановлюється окремо:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.12
+sounddevice>=0.4
+matplotlib>=3.8

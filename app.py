@@ -9,7 +9,7 @@ from matplotlib.figure import Figure
 
 from audio_features import load_audio, log_spectrogram_db, preprocess
 from config import AUDIO_EXT
-from detector import Detector, newest_model
+from detector import Detector, default_model
 
 try:
     import sounddevice as sd
@@ -25,7 +25,7 @@ class App(tk.Tk):
         super().__init__()
         self.title("Виявлення штучно синтезованого голосу")
         self.geometry("1200x780")
-        path = newest_model()
+        path = default_model()
         self.detector = Detector.load(path) if path else None
 
         top = ttk.Frame(self, padding=8)

@@ -6,12 +6,14 @@ ROOT = Path(__file__).resolve().parent
 MODELS_DIR = ROOT / "models"
 REPORTS_DIR = ROOT / "reports"
 AUDIO_EXT = (".wav", ".flac", ".mp3", ".ogg")
+# Модель, яку завантажує програма (результати наведено в п. 3.6 пояснювальної записки)
+MODEL_FILE = "lcnn_20261122_231928.pt"
 
 
 @dataclass
 class FeatureConfig:
     sample_rate: int = 16000      # частота дискретизації, Гц
-    segment_seconds: float = 4.0  # довжина фрагмента, що подається на мережу, с
+    segment_seconds: float = 2.0  # довжина фрагмента, що подається на мережу, с
     n_fft: int = 512              # розмір ШПФ
     win_length: int = 400         # вікно аналізу 25 мс
     hop_length: int = 160         # крок 10 мс

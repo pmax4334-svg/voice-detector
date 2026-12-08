@@ -65,6 +65,35 @@ def compute_eer(labels, scores):
     return float((fnr[i] + fpr[i]) / 2), float(s[i])
 
 
+def quality_metrics(labels, scores, threshold):
+    """EER, точність, влучність, повнота, F1 (для порогу threshold) і AUC; клас 1 – синтезований."""
+    labels, scores = np.asarray(labels).astype(int), np.asarray(scores, dtype=np.float64)
+    eer, _ = compute_eer(labels, scores)
+    pred = (scores >= threshold).astype(int)
+    tp = int(((pred == 1) & (labels == 1)).sum())
+    tn = int(((pred == 0) & (labels == 0)).sum())
+    fp = int(((pred == 1) & (labels == 0)).sum())
+    fn = int(((pred == 0) & (labels == 1)).sum())
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    # AUC через ранги (статистика Манна – Вітні), однакові оцінки отримують середній ранг
+    order = np.argsort(scores, kind="mergesort")
+    ranks = np.empty(len(scores))
+    s_sorted = scores[order]
+    i = 0
+    while i < len(scores):
+        j = i
+        while j + 1 < len(scores) and s_sorted[j + 1] == s_sorted[i]:
+            j += 1
+        ranks[order[i:j + 1]] = (i + j) / 2 + 1
+        i = j + 1
+    n1, n0 = labels.sum(), len(labels) - labels.sum()
+    auc = (ranks[labels == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)
+    return {"n": int(len(labels)), "eer": eer, "accuracy": (tp + tn) / len(labels), "precision": precision,
+            "recall": recall, "f1": f1, "auc": float(auc), "confusion_real_fake": [[tn, fp], [fn, tp]]}
+
+
 def validate(model, loader):
     model.eval()
     scores, labels = [], []
@@ -78,7 +107,7 @@ def validate(model, loader):
 def main():
     p = argparse.ArgumentParser(description="Навчання LCNN для виявлення синтезованого голосу")
     p.add_argument("--data", required=True)
-    p.add_argument("--seconds", type=float, default=4.0, help="довжина фрагмента, с")
+    p.add_argument("--seconds", type=float, default=2.0, help="довжина фрагмента, с")
     p.add_argument("--epochs", type=int, default=15)
     p.add_argument("--patience", type=int, default=5, help="рання зупинка: епох без покращення EER")
     p.add_argument("--limit", type=int, default=0, help="не більше N файлів кожного класу (0 – усі)")
@@ -125,10 +154,14 @@ def main():
     test_labels = np.array([l for _, l in splits["test"]])
     test_scores = np.array([det.scores(preprocess(load_audio(f, cfg.sample_rate), cfg))[0].mean()
                             for f, _ in splits["test"]])
-    test_eer, _ = compute_eer(test_labels, test_scores)
-    accuracy = float(np.mean((test_scores >= det.threshold) == test_labels))
-    det.metrics = {"val": {"eer": best["eer"]}, "test": {"eer": test_eer, "accuracy": accuracy}}
-    print(f"ТЕСТ: EER {test_eer * 100:.2f} %, точність {accuracy * 100:.2f} %")
+    val_scores, val_labels = validate(model, val_dl)
+    det.metrics = {"val": quality_metrics(val_labels, val_scores, det.threshold),
+                   "test": quality_metrics(test_labels, test_scores, det.threshold)}
+    for name, m in det.metrics.items():
+        print(f"{name.upper():4s}: EER {m['eer'] * 100:.2f} %, точність {m['accuracy'] * 100:.2f} %, "
+              f"влучність {m['precision']:.3f}, повнота {m['recall']:.3f}, F1 {m['f1']:.3f}, AUC {m['auc']:.3f}")
+    print("Увага: валідаційну вибірку використано для вибору епохи й порогу, "
+          "незалежною оцінкою є лише тестова вибірка.")
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     MODELS_DIR.mkdir(exist_ok=True)

@@ -3,7 +3,7 @@ import numpy as np
 import torch
 
 from audio_features import extract_features, preprocess, resample, split_segments
-from config import MODELS_DIR, FeatureConfig
+from config import MODEL_FILE, MODELS_DIR, FeatureConfig
 from models import LCNN
 
 
@@ -44,6 +44,10 @@ class Detector:
                 "segment_probs": sigmoid(logits - self.threshold)}
 
 
-def newest_model():
-    files = sorted(MODELS_DIR.glob("*.pt"), key=lambda p: p.stat().st_mtime)
+def default_model():
+    """Модель із config.MODEL_FILE; якщо її немає – остання за міткою часу в назві файлу."""
+    path = MODELS_DIR / MODEL_FILE
+    if path.exists():
+        return path
+    files = sorted(MODELS_DIR.glob("lcnn_*.pt"))
     return files[-1] if files else None

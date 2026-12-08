@@ -8,7 +8,8 @@
 
 Запуск:
   python spectra.py --data <тека for-2seconds> [--n 1000]
-Результати: reports/spectra/ (spectra.npz, fig_1_3_mean_spectrum.png, fig_3_5_spectra.png, bands.txt)
+Результати: reports/spectra/ (spectra.npz, fig_1_3_mean_spectrum.png, fig_3_5_spectra.png,
+            bands.txt – різниці рівнів у смугах і кількість записів, що походять з MP3)
 """
 import argparse
 import random
@@ -59,6 +60,12 @@ def main():
             m = (freq_khz >= lo) & (freq_khz < hi)
             diff = sp[f"{split}_fake"][m].mean() - sp[f"{split}_real"][m].mean()
             lines.append(f"{split}: {lo}-{hi} кГц, синтезовані мінус справжні {diff:+.1f} дБ")
+    # походження записів: у назвах файлів FoR зберігається вихідний формат (напр. file123.mp3.wav_16k...)
+    for part in ("training", "validation", "testing"):
+        for cls in ("real", "fake"):
+            names = [f.name.lower() for f in (Path(args.data) / part / cls).glob("*") if f.suffix.lower() in AUDIO_EXT]
+            n_mp3 = sum(".mp3" in n for n in names)
+            lines.append(f"{part}/{cls}: {n_mp3} із {len(names)} записів мають походження MP3")
     (out / "bands.txt").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
 
